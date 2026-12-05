@@ -10,6 +10,7 @@ const isDevelopment = process.env.NODE_ENV === 'development';
 
 module.exports = (env, argv) => {
   const isDevelopment = argv.mode === 'development';
+  const publicPath = isDevelopment ? '/' : '/medClinic/';
 
   return {
     mode: isDevelopment ? 'development' : 'production',
@@ -18,7 +19,7 @@ module.exports = (env, argv) => {
       path: path.resolve(__dirname, 'dist'),
       filename: '[name].[contenthash].js',
       clean: true,
-      publicPath: isDevelopment ? '/' : '/medClinic/',
+      publicPath,
     },
     resolve: {
       extensions: ['.tsx', '.ts', '.js', '.jsx'],
@@ -59,15 +60,22 @@ module.exports = (env, argv) => {
       ],
     },
     plugins: [
-      new HtmlWebpackPlugin({
+      ...[
+        'index.html',
+        // Publish the catalog as a real page; GitHub Pages serves 404.html for
+        // other deep links so React Router can resolve them in the browser.
+        ...(!isDevelopment ? ['services/index.html', '404.html'] : []),
+      ].map((filename) => new HtmlWebpackPlugin({
+        filename,
         template: './public/index.html',
-      }),
+      })),
       !isDevelopment &&
         new MiniCssExtractPlugin({
           filename: '[name].[contenthash].css',
         }),
       isDevelopment && new ReactRefreshWebpackPlugin(),
       new webpack.DefinePlugin({
+        'process.env.PUBLIC_URL': JSON.stringify(publicPath),
         'process.env.NODE_ENV': JSON.stringify(
           isDevelopment ? 'development' : 'production'
         ),
